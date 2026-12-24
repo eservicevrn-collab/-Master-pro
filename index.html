@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#1e293b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>АСЦ Мастер — Гарантийный ремонт</title>
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --primary: #2563eb;
+    --primary-dark: #1d4ed8;
+    --success: #16a34a;
+    --warning: #d97706;
+    --danger: #dc2626;
+    --text: #0f172a;
+    --muted: #64748b;
+    --border: #cbd5e1;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0; padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg); color: var(--text);
+    padding-bottom: 76px;
+  }
+  header {
+    background: #1e293b; color: #fff;
+    padding: 12px 16px;
+    display: flex; justify-content: space-between; align-items: center;
+    position: sticky; top: 0; z-index: 50;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+  }
+  header h1 { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: 0.2px; }
+  .badge-mode {
+    font-size: 11px; padding: 3px 8px; border-radius: 12px;
+    background: #334155; color: #38bdf8; font-weight: 600;
+  }
+  .container { padding: 12px; max-width: 640px; margin: 0 auto; }
+  .card {
+    background: var(--card); border-radius: 14px;
+    padding: 14px; margin-bottom: 14px;
+    box-shadow: 0 1px 4px rgba(15,23,42,0.08);
+  }
+  .card-title {
+    font-size: 16px; font-weight: 700; margin: 0 0 12px 0;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .field { margin-bottom: 9px; }
+  .field label {
+    display: block; font-size: 11px; font-weight: 600;
+    color: var(--muted); margin-bottom: 3px; text-transform: uppercase;
+  }
+  .field input, .field select, .field textarea {
+    width: 100%; padding: 9px 10px;
+    border: 1px solid var(--border); border-radius: 8px;
+    font-size: 14px; color: var(--text); background: #fff;
+    font-family: inherit;
+  }
+  .field input:focus, .field select:focus, .field textarea:focus {
+    outline: none; border-color: var(--primary);
+    box-shadow: 0 0 0 2px rgba(37,99,235,0.15);
+  }
+  .field input.auto-filled, .field textarea.auto-filled {
+    background: #ecfdf5; border-color: #10b981;
+    transition: background 0.6s;
+  }
+
+  /* Главная панель действий: Камера + Связаться с клиентом */
+  .action-row {
+    display: grid; grid-template-columns: 1.15fr 1fr; gap: 10px;
+    margin-top: 12px;
+  }
+  .btn {
+    border: none; border-radius: 10px; padding: 12px 10px;
+    font-size: 14px; font-weight: 700; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    transition: transform 0.1s, opacity 0.2s;
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn-cam { background: #0284c7; color: #fff; }
+  .btn-call { background: var(--success); color: #fff; }
+  .btn-save {
+    background: var(--primary); color: #fff;
+    width: 100%; margin-top: 10px; padding: 13px; font-size: 15px;
+  }
+  .btn-outline {
+    background: #f8fafc; color: var(--text); border: 1px solid var(--border);
+    padding: 8px 10px; font-size: 13px;
+  }
+  .btn-danger { background: #fee2e2; color: var(--danger); padding: 7px 10px; font-size: 12px; }
+
+  .ocr-status {
+    margin-top: 10px; padding: 9px 11px; border-radius: 8px;
+    font-size: 12px; background: #eff6ff; color: #1e40af;
+    display: none; line-height: 1.4;
+  }
+  .ocr-status.show { display: block; }
+  .ocr-status.err { background: #fef2f2; color: #991b1b; }
+  .ocr-status.ok { background: #f0fdf4; color: #166534; }
+
+  /* Навигация снизу */
+  .bottom-nav {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    background: #fff; border-top: 1px solid var(--border);
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    height: 62px; z-index: 50;
+  }
+  .nav-btn {
+    border: none; background: none; color: var(--muted);
+    font-size: 12px; font-weight: 600;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    cursor: pointer;
+  }
+  .nav-btn.active { color: var(--primary); }
+  .nav-btn span.ico { font-size: 19px; }
+
+  .tab-view { display: none; }
+  .tab-view.active { display: block; }
+
+  /* Список заявок и фильтры статусов */
+  .status-pills {
+    display: flex; gap: 6px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 10px;
+  }
+  .pill {
+    white-space: nowrap; padding: 6px 11px; border-radius: 20px;
+    border: 1px solid var(--border); background: #fff;
+    font-size: 12px; font-weight: 600; color: var(--muted); cursor: pointer;
+  }
+  .pill.active { background: #1e293b; color: #fff; border-color: #1e293b; }
+
+  .order-item {
+    border: 1px solid var(--border); border-radius: 11px;
+    padding: 11px; margin-bottom: 10px; background: #fff;
+  }
+  .order-top {
+    display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;
+  }
+  .order-num { font-weight: 700; font-size: 14px; color: var(--primary); }
+  .st-badge {
+    font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 6px;
+  }
+  .st-Новая { background: #dbeafe; color: #1e40af; }
+  .st-В_работе { background: #fef3c7; color: #92400e; }
+  .st-Ждёт_запчасть { background: #ffedd5; color: #9a3412; }
+  .st-Готова { background: #dcfce7; color: #166534; }
+  .st-Выдана { background: #f1f5f9; color: #475569; }
+
+  .order-meta { font-size: 13px; line-height: 1.45; color: #334155; }
+  .order-actions {
+    display: flex; gap: 6px; flex-wrap: wrap; margin-top: 9px; padding-top: 8px;
+    border-top: 1px dashed #e2e8f0; align-items: center;
+  }
+
+  /* Модальное окно связи */
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(15,23,42,0.55);
+    display: none; align-items: flex-end; justify-content: center; z-index: 100;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-sheet {
+    background: #fff; width: 100%; max-width: 640px;
+    border-radius: 18px 18px 0 0; padding: 18px 16px 24px;
+  }
+  .modal-sheet h3 { margin: 0 0 12px; font-size: 16px; }
+  .contact-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .hint { font-size: 12px; color: var(--muted); line-height: 1.45; }
+  code { background: #f1f5f9; padding: 1px 4px; border-radius: 4px; font-size: 11px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>АСЦ Мастер • Гарантия</h1>
+  <span class="badge-mode" id="ocrModeBadge">Yandex + Офлайн</span>
+</header>
+
+<div class="container">
+
+  <!-- ВКЛАДКА 1: ГЛАВНЫЙ ЭКРАН (БЛОК НОВАЯ ЗАЯВКА) -->
+  <div id="tab-new" class="tab-view active">
+    <div class="card">
+      <div class="card-title">
+        <span id="formTitle">Новая заявка</span>
+        <button type="button" class="btn btn-outline" style="padding:4px 9px;font-size:12px;" onclick="resetForm()">Очистить</button>
+      </div>
+
+      <input type="hidden" id="editId" value="">
+
+      <div class="grid-2">
+        <div class="field">
+          <label>№ Наряд-заказа</label>
+          <input type="text" id="f_orderNum" placeholder="Напр. ЗН-1042">
+        </div>
+        <div class="field">
+          <label>Статус заявки</label>
+          <select id="f_status">
+            <option value="Новая">Новая</option>
+            <option value="В работе">В работе</option>
+            <option value="Ждёт запчасть">Ждёт запчасть</option>
+            <option value="Готова">Готова</option>
+            <option value="Выдана">Выдана</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>ФИО заказчика</label>
+        <input type="text" id="f_clientName" placeholder="Иванов Иван Иванович">
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label>Телефон</label>
+          <input type="tel" id="f_phone" placeholder="+7 (900) 000-00-00">
+        </div>
+        <div class="field">
+          <label>Дата продажи</label>
+          <input type="text" id="f_saleDate" placeholder="ДД.ММ.ГГГГ">
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Адрес</label>
+        <input type="text" id="f_address" placeholder="Город, улица, дом, кв.">
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label>Тип техники</label>
+          <input type="text" id="f_deviceType" placeholder="Холодильник, СМА...">
+        </div>
+        <div class="field">
+          <label>Марка (Бренд)</label>
+          <input type="text" id="f_brand" placeholder="Haier, Bosch, LG...">
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label>Модель</label>
+          <input type="text" id="f_model" placeholder="HRF-236NFRU">
+        </div>
+        <div class="field">
+          <label>Серийный номер (S/N)</label>
+          <input type="text" id="f_serial" placeholder="TD0031211...">
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Заявленная неисправность</label>
+        <textarea id="f_issue" rows="2" placeholder="Не морозит верхняя камера, ошибка E1..."></textarea>
+      </div>
+
+      <!-- Скрытый input камеры -->
+      <input type="file" id="cameraInput" accept="image/*" capture="environment" style="display:none" onchange="handlePhoto(event)">
+
+      <!-- КНОПКИ ПОД ФОРМОЙ: СЛЕВА КАМЕРА, СПРАВА СВЯЗАТЬСЯ С КЛИЕНТОМ -->
+      <div class="action-row">
+        <button type="button" class="btn btn-cam" onclick="triggerCamera()">
+          📷 Камера / Скан
+        </button>
+        <button type="button" class="btn btn-call" onclick="openContactModal()">
+          📞 Связаться с клиентом
+        </button>
+      </div>
+
+      <div style="display:flex; gap:8px; margin-top:8px;">
+        <button type="button" class="btn btn-outline" style="flex:1; font-size:12px;" onclick="triggerGallery()">
+          🖼 Выбрать фото из галереи
+        </button>
+        <input type="file" id="galleryInput" accept="image/*" style="display:none" onchange="handlePhoto(event)">
+      </div>
+
+      <div id="ocrStatus" class="ocr-status"></div>
+
+      <button type="button" class="btn btn-save" onclick="saveOrder()">
+        💾 Сохранить заявку
+      </button>
+    </div>
+  </div>
+
+  <!-- ВКЛАДКА 2: СПИСОК ВСЕХ ЗАЯВОК -->
+  <div id="tab-list" class="tab-view">
+    <div class="card" style="padding-bottom:8px;">
+      <div class="field" style="margin-bottom:8px;">
+        <input type="search" id="searchInput" placeholder="Поиск по №, ФИО, телефону, модели, S/N..." oninput="renderOrders()">
+      </div>
+      <div class="status-pills" id="statusFilterBar">
+        <button class="pill active" data-st="ALL" onclick="setFilter('ALL', this)">Все</button>
+        <button class="pill" data-st="Новая" onclick="setFilter('Новая', this)">Новая</button>
+        <button class="pill" data-st="В работе" onclick="setFilter('В работе', this)">В работе</button>
+        <button class="pill" data-st="Ждёт запчасть" onclick="setFilter('Ждёт запчасть', this)">Ждёт запчасть</button>
+        <button class="pill" data-st="Готова" onclick="setFilter('Готова', this)">Готова</button>
+        <button class="pill" data-st="Выдана" onclick="setFilter('Выдана', this)">Выдана</button>
+      </div>
+    </div>
+    <div id="ordersContainer"></div>
+  </div>
+
+  <!-- ВКЛАДКА 3: НАСТРОЙКИ YANDEX API И РЕЗЕРВНАЯ КОПИЯ -->
+  <div id="tab-settings" class="tab-view">
+    <div class="card">
+      <div class="card-title">Настройки Yandex Cloud OCR / AI</div>
+      <p class="hint">
+        Комбинированный режим: если указаны ключи <b>Yandex Cloud</b> и есть интернет, фото отправляется в Яндекс для точного разбора всех полей. Без интернета или ключей срабатывает встроенный офлайн-парсер.
+      </p>
+
+      <div class="field">
+        <label>Folder ID (Идентификатор каталога Яндекс)</label>
+        <input type="text" id="cfg_folderId" placeholder="b1g...">
+      </div>
+
+      <div class="field">
+        <label>API-ключ сервисного аккаунта Яндекс</label>
+        <input type="password" id="cfg_apiKey" placeholder="AQVN...">
+      </div>
+
+      <div class="field">
+        <label>Режим Yandex API</label>
+        <select id="cfg_yandexMode">
+          <option value="vision_gpt">Yandex Vision OCR + YandexGPT (макс. точность по полям)</option>
+          <option value="vision_only">Только Yandex Vision OCR + локальный разбор</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>CORS-прокси URL (необязательно, если браузер блокирует запрос)</label>
+        <input type="text" id="cfg_proxy" placeholder="Оставьте пустым для прямого запроса">
+      </div>
+
+      <button type="button" class="btn btn-save" onclick="saveSettings()">Сохранить настройки API</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Резервное копирование базы</div>
+      <div class="grid-2">
+        <button type="button" class="btn btn-outline" onclick="exportJSON()">⬇ Скачать JSON</button>
+        <button type="button" class="btn btn-outline" onclick="document.getElementById('importFile').click()">⬆ Загрузить JSON</button>
+      </div>
+      <input type="file" id="importFile" accept=".json" style="display:none" onchange="importJSON(event)">
+    </div>
+  </div>
+
+</div>
+
+<!-- МОДАЛЬНОЕ ОКНО: СВЯЗАТЬСЯ С КЛИЕНТОМ -->
+<div class="modal-backdrop" id="contactModal" onclick="if(event.target===this) closeContactModal()">
+  <div class="modal-sheet">
+    <h3>Связаться с клиентом</h3>
+    <p class="hint" id="contactInfoText" style="margin-bottom:12px;"></p>
+    <div class="contact-grid">
+      <a id="linkCall" href="#" class="btn btn-call" style="text-decoration:none;">📞 Позвонить</a>
+      <a id="linkWa" href="#" target="_blank" class="btn" style="background:#22c55e;color:#fff;text-decoration:none;">💬 WhatsApp</a>
+      <a id="linkTg" href="#" target="_blank" class="btn" style="background:#0ea5e9;color:#fff;text-decoration:none;">✈️ Telegram</a>
+      <a id="linkSms" href="#" class="btn btn-outline" style="text-decoration:none;">✉️ SMS</a>
+    </div>
+    <button type="button" class="btn btn-outline" style="width:100%;margin-top:12px;" onclick="closeContactModal()">Закрыть</button>
+  </div>
+</div>
+
+<!-- НИЖНЯЯ НАВИГАЦИЯ -->
+<nav class="bottom-nav">
+  <button class="nav-btn active" id="nav-new" onclick="switchTab('new')">
+    <span class="ico">📝</span><span>Заявка</span>
+  </button>
+  <button class="nav-btn" id="nav-list" onclick="switchTab('list')">
+    <span class="ico">📋</span><span>Журнал (<span id="ordersCount">0</span>)</span>
+  </button>
+  <button class="nav-btn" id="nav-settings" onclick="switchTab('settings')">
+    <span class="ico">⚙️</span><span>Yandex API</span>
+  </button>
+</nav>
+
+<script>
+const STORAGE_ORDERS = 'asc_warranty_orders_v1';
+const STORAGE_CFG = 'asc_yandex_cfg_v1';
+
+let orders = JSON.parse(localStorage.getItem(STORAGE_ORDERS) || '[]');
+let currentFilter = 'ALL';
+
+const FIELD_IDS = [
+  'orderNum', 'clientName', 'phone', 'address',
+  'deviceType', 'brand', 'model', 'serial', 'saleDate', 'issue'
+];
+
+function loadSettings() {
+  const cfg = JSON.parse(localStorage.getItem(STORAGE_CFG) || '{}');
+  document.getElementById('cfg_folderId').value = cfg.folderId || '';
+  document.getElementById('cfg_apiKey').value = cfg.apiKey || '';
+  document.getElementById('cfg_yandexMode').value = cfg.yandexMode || 'vision_gpt';
+  document.getElementById('cfg_proxy').value = cfg.proxy || '';
+  updateBadge();
+}
+
+function saveSettings() {
+  const cfg = {
+    folderId: document.getElementById('cfg_folderId').value.trim(),
+    apiKey: document.getElementById('cfg_apiKey').value.trim(),
+    yandexMode: document.getElementById('cfg_yandexMode').value,
+    proxy: document.getElementById('cfg_proxy').value.trim()
+  };
+  localStorage.setItem(STORAGE_CFG, JSON.stringify(cfg));
+  updateBadge();
+  alert('Настройки Yandex API сохранены.');
+}
+
+function updateBadge() {
+  const cfg = JSON.parse(localStorage.getItem(STORAGE_CFG) || '{}');
+  const badge = document.getElementById('ocrModeBadge');
+  if (cfg.apiKey && cfg.folderId && navigator.onLine) {
+    badge.textContent = 'Yandex Cloud + Офлайн';
+    badge.style.color = '#4ade80';
+  } else {
+    badge.textContent = 'Офлайн-режим';
+    badge.style.color = '#fbbf24';
+  }
+}
+
+window.addEventListener('online', updateBadge);
+window.addEventListener('offline', updateBadge);
+
+function switchTab(tab) {
+  document.querySelectorAll('.tab-view').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+  document.getElementById('nav-' + tab).classList.add('active');
+  if (tab === 'list') renderOrders();
+}
+
+function triggerCamera() {
+  document.getElementById('cameraInput').value = '';
+  document.getElementById('cameraInput').click();
+}
+
+function triggerGallery() {
+  document.getElementById('galleryInput').value = '';
+  document.getElementById('galleryInput').click();
+}
+
+function showOcrStatus(msg, type = '') {
+  const box = document.getElementById('ocrStatus');
+  box.className = 'ocr-status show ' + type;
+  box.innerHTML = msg;
+}
+
+// Сжатие фото перед отправкой в API (до 1600px по длинной стороне)
+function compressImage(file, maxDim = 1600) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = e => {
+      const img = new Image();
+      img.onload = () => {
+        let w = img.width, h = img.height;
+        if (w > maxDim || h > maxDim) {
+          if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
+          else { w = Math.round(w * maxDim / h); h = maxDim; }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = w; canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+        resolve({
+          dataUrl,
+          base64: dataUrl.split(',')[1]
+        });
+      };
+      img.onerror = reject;
+      img.src = e.target.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+// Комбинированная обработка фото
+async function handlePhoto(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+
+  showOcrStatus('⏳ Сжатие изображения и запуск распознавания...');
+  try {
+    const { dataUrl, base64 } = await compressImage(file);
+    const cfg = JSON.parse(localStorage.getItem(STORAGE_CFG) || '{}');
+
+    let parsedData = null;
+    let sourceLabel = '';
+
+    // 1. Попытка через Yandex Cloud API (если есть ключи и интернет)
+    if (cfg.apiKey && cfg.folderId && navigator.onLine) {
+      try {
+        showOcrStatus('☁️ Отправка снимка в Yandex Vision OCR...');
+        const rawText = await callYandexVisionOCR(base64, cfg);
+        if (rawText) {
+          if (cfg.yandexMode === 'vision_gpt') {
+            showOcrStatus('🧠 Структурирование полей через YandexGPT...');
+            parsedData = await callYandexGPTParse(rawText, cfg);
+            sourceLabel = 'Yandex Vision + YandexGPT';
+          } else {
+            parsedData = localRegexParse(rawText);
+            sourceLabel = 'Yandex Vision OCR';
+          }
+        }
+      } catch (apiErr) {
+        console.warn('Yandex API error, fallback to offline:', apiErr);
+        showOcrStatus('⚠️ Ошибка Yandex API (' + apiErr.message + '). Переключаюсь на офлайн-движок...', 'err');
+      }
+    }
+
+    // 2. Резервный офлайн-движок (Tesseract.js по требованию)
+    if (!parsedData) {
+      showOcrStatus('📱 Офлайн-распознавание на устройстве (загрузка движка при первом запуске)...');
+      const offlineText = await runOfflineTesseract(dataUrl);
+      parsedData = localRegexParse(offlineText);
+      sourceLabel = 'Офлайн-движок (Tesseract)';
+    }
+
+    const filledCount = fillEmptyFields(parsedData);
+    if (filledCount > 0) {
+      showOcrStatus(`✅ Готово (${sourceLabel}). Автозаполнено пустых полей: <b>${filledCount}</b>. Проверьте данные перед сохранением.`, 'ok');
+    } else {
+      showOcrStatus(`ℹ️ Текст обработан (${sourceLabel}), но новые данные для пустых полей не найдены. Попробуйте сделать фото ближе и чётче.`, '');
+    }
+  } catch (err) {
+    showOcrStatus('❌ Не удалось обработать фото: ' + err.message, 'err');
+  }
+}
+
+async function callYandexVisionOCR(base64Content, cfg) {
+  const endpoint = (cfg.proxy || '') + 'https://ocr.api.cloud.yandex.net/ocr/v1/recognizeText';
+  const resp = await fetch(endpoint, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': 'Api-Key ' + cfg.apiKey,
+      'x-folder-id': cfg.folderId
+    },
+    body: JSON.stringify({
+      mimeType: 'JPEG',
+      languageCodes: ['ru', 'en'],
+      model: 'page',
+      content: base64Content
+    })
+  });
+  if (!resp.ok) {
+    const errTxt = await resp.text();
+    throw new Error('HTTP ' + resp.status + ' ' + errTxt.slice(0, 80));
+  }
+  const data = await resp.json();
+  return data?.result?.textAnnotation?.fullText || '';
+}
+
+async function callYandexGPTParse(ocrText, cfg) {
+  const endpoint = (cfg.proxy || '') + 'https://llm.api.cloud.yandex.net/foundationModels/v1/completion';
+  const prompt = `Извлеки данные из распознанного текста заказ-наряда или шильдика бытовой техники.
+Верни ТОЛЬКО валидный JSON без markdown-обёртки со следующими ключами (если данных нет, ставь пустую строку ""):
+{
+  "orderNum": "номер наряд-заказа или квитанции",
+  "clientName": "ФИО заказчика",
+  "phone": "телефон клиента в формате +7...",
+  "address": "адрес клиента",
+  "deviceType": "тип техники (Холодильник, Стиральная машина и т.д.)",
+  "brand": "марка / бренд техники",
+  "model": "модель техники",
+  "serial": "серийный номер (S/N, Serial No)",
+  "saleDate": "дата продажи в формате ДД.ММ.ГГГГ",
+  "issue": "заявленная неисправность"
+}
+
+Текст документа:
+${ocrText}`;
+
+  const resp = await fetch(endpoint, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': 'Api-Key ' + cfg.apiKey,
+      'x-folder-id': cfg.folderId
+    },
+    body: JSON.stringify({
+      modelUri: `gpt://${cfg.folderId}/yandexgpt-lite/latest`,
+      completionOptions: { stream: false, temperature: 0.1, maxTokens: 800 },
+      messages: [
+        { role: 'system', text: 'Ты точный парсер документов сервисного центра. Отвечай строго в формате JSON.' },
+        { role: 'user', text: prompt }
+      ]
+    })
+  });
+  if (!resp.ok) throw new Error('YandexGPT HTTP ' + resp.status);
+  const data = await resp.json();
+  let raw = data?.result?.alternatives?.[0]?.message?.text || '{}';
+  raw = raw.replace(/```json/gi, '').replace(/```/g, '').trim();
+  try {
+    return JSON.parse(raw);
+  } catch (e) {
+    return localRegexParse(ocrText);
+  }
+}
+
+// Динамическая загрузка Tesseract.js для офлайн/резервного режима
+function loadTesseractScript() {
+  return new Promise((resolve, reject) => {
+    if (window.Tesseract) return resolve();
+    const s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+    s.onload = resolve;
+    s.onerror = () => reject(new Error('Нет доступа к офлайн-модулю Tesseract (нужен интернет при первом запуске для кэширования)'));
+    document.head.appendChild(s);
+  });
+}
+
+async function runOfflineTesseract(dataUrl) {
+  await loadTesseractScript();
+  const worker = await Tesseract.createWorker(['rus', 'eng']);
+  const ret = await worker.recognize(dataUrl);
+  await worker.terminate();
+  return ret.data.text || '';
+}
+
+// Локальный парсер по регулярным выражениям (для шильдиков и бланков)
+function localRegexParse(text) {
+  const res = {};
+  const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+
+  // Телефон
+  const phoneMatch = text.match(/(?:\+7|8)[\s\-\(]*\d{3}[\s\-\)]*\d{3}[\s\-]*\d{2}[\s\-]*\d{2}/);
+  if (phoneMatch) res.phone = phoneMatch[0].trim();
+
+  // Номер заказ-наряда
+  const orderMatch = text.match(/(?:заказ[\s\-]*наряд|наряд[\s\-]*заказ|квитанция|заявка)\s*(?:№|N|#)?\s*([A-ZА-Я0-9\-\/]{2,15})/i);
+  if (orderMatch) res.orderNum = orderMatch[1].trim();
+
+  // Серийный номер (S/N, Serial, Зав. №)
+  const snMatch = text.match(/(?:S\/N|SN|Serial(?:\s*No)?|Серийный\s*номер|Зав\.?\s*№)\s*[:\.#\-]?\s*([A-Z0-9\-]{6,25})/i);
+  if (snMatch) res.serial = snMatch[1].trim();
+
+  // Модель (Model, Мод.)
+  const modMatch = text.match(/(?:Model|Модель|Мод\.?)\s*[:\.#\-]?\s*([A-Z0-9\-\/]{3,25})/i);
+  if (modMatch) res.model = modMatch[1].trim();
+
+  // Дата продажи
+  const saleMatch = text.match(/(?:дата\s*продажи|куплен|продажа)\s*[:\-]?\s*(\d{2}[\.\/\-]\d{2}[\.\/\-]\d{2,4})/i)
+    || text.match(/\b(\d{2}\.\d{2}\.20\d{2})\b/);
+  if (saleMatch) res.saleDate = saleMatch[1].trim();
+
+  // Бренд из списка популярных
+  const brands = ['Haier','Bosch','Siemens','LG','Samsung','Indesit','Ariston','Hotpoint','Beko','Atlant','Атлант','Electrolux','Zanussi','Whirlpool','Candy','Gorenje','Liebherr','Midea','Hisense','Dexp','Hansa'];
+  for (const b of brands) {
+    if (new RegExp('\\b' + b + '\\b', 'i').test(text)) {
+      res.brand = b;
+      break;
+    }
+  }
+
+  // Тип техники
+  const types = [
+    { kw: /холодильник|refrigerator/i, val: 'Холодильник' },
+    { kw: /стиральн|washing/i, val: 'Стиральная машина' },
+    { kw: /посудомоечн|dishwasher/i, val: 'Посудомоечная машина' },
+    { kw: /духов|oven/i, val: 'Духовой шкаф' },
+    { kw: /варочн|hob/i, val: 'Варочная панель' },
+    { kw: /микроволн|свч|microwave/i, val: 'Микроволновая печь' },
+    { kw: /водонагревател|бойлер/i, val: 'Водонагреватель' },
+    { kw: /кондиционер|сплит/i, val: 'Кондиционер' }
+  ];
+  for (const t of types) {
+    if (t.kw.test(text)) { res.deviceType = t.val; break; }
+  }
+
+  // ФИО, Адрес, Неисправность по меткам строк
+  for (const line of lines) {
+    if (!res.clientName && /(?:заказчик|клиент|фио)\s*[:\-]/i.test(line)) {
+      res.clientName = line.replace(/^.*?(?:заказчик|клиент|фио)\s*[:\-]\s*/i, '').trim();
+    }
+    if (!res.address && /(?:адрес)\s*[:\-]/i.test(line)) {
+      res.address = line.replace(/^.*?(?:адрес)\s*[:\-]\s*/i, '').trim();
+    }
+    if (!res.issue && /(?:неисправность|дефект|жалоба)\s*[:\-]/i.test(line)) {
+      res.issue = line.replace(/^.*?(?:неисправность|дефект|жалоба)\s*[:\-]\s*/i, '').trim();
+    }
+  }
+
+  return res;
+}
+
+// Подстановка ТОЛЬКО в пустые поля
+function fillEmptyFields(data) {
+  if (!data) return 0;
+  let count = 0;
+  FIELD_IDS.forEach(key => {
+    const el = document.getElementById('f_' + key);
+    if (el && !el.value.trim() && data[key] && String(data[key]).trim()) {
+      el.value = String(data[key]).trim();
+      el.classList.add('auto-filled');
+      setTimeout(() => el.classList.remove('auto-filled'), 3000);
+      count++;
+    }
+  });
+  return count;
+}
+
+function saveOrder() {
+  const order = {
+    id: document.getElementById('editId').value || String(Date.now()),
+    status: document.getElementById('f_status').value,
+    updatedAt: new Date().toLocaleString('ru-RU')
+  };
+  FIELD_IDS.forEach(k => {
+    order[k] = document.getElementById('f_' + k).value.trim();
+  });
+
+  if (!order.orderNum && !order.clientName && !order.model) {
+    alert('Заполните хотя бы номер наряд-заказа, ФИО или модель техники.');
+    return;
+  }
+
+  const idx = orders.findIndex(o => o.id === order.id);
+  if (idx >= 0) orders[idx] = order;
+  else orders.unshift(order);
+
+  localStorage.setItem(STORAGE_ORDERS, JSON.stringify(orders));
+  updateOrdersCount();
+  resetForm();
+  switchTab('list');
+}
+
+function resetForm() {
+  document.getElementById('editId').value = '';
+  document.getElementById('formTitle').textContent = 'Новая заявка';
+  document.getElementById('f_status').value = 'Новая';
+  FIELD_IDS.forEach(k => document.getElementById('f_' + k).value = '');
+  document.getElementById('ocrStatus').className = 'ocr-status';
+}
+
+function editOrder(id) {
+  const o = orders.find(x => x.id === id);
+  if (!o) return;
+  document.getElementById('editId').value = o.id;
+  document.getElementById('formTitle').textContent = 'Редактирование заявки';
+  document.getElementById('f_status').value = o.status || 'Новая';
+  FIELD_IDS.forEach(k => document.getElementById('f_' + k).value = o[k] || '');
+  switchTab('new');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function changeStatus(id, newStatus) {
+  const o = orders.find(x => x.id === id);
+  if (!o) return;
+  o.status = newStatus;
+  o.updatedAt = new Date().toLocaleString('ru-RU');
+  localStorage.setItem(STORAGE_ORDERS, JSON.stringify(orders));
+  renderOrders();
+}
+
+function deleteOrder(id) {
+  if (!confirm('Удалить эту заявку?')) return;
+  orders = orders.filter(x => x.id !== id);
+  localStorage.setItem(STORAGE_ORDERS, JSON.stringify(orders));
+  updateOrdersCount();
+  renderOrders();
+}
+
+function setFilter(st, btn) {
+  currentFilter = st;
+  document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  renderOrders();
+}
+
+function renderOrders() {
+  const q = (document.getElementById('searchInput').value || '').toLowerCase();
+  const container = document.getElementById('ordersContainer');
+
+  const filtered = orders.filter(o => {
+    const matchSt = currentFilter === 'ALL' || o.status === currentFilter;
+    const hay = [o.orderNum, o.clientName, o.phone, o.address, o.deviceType, o.brand, o.model, o.serial, o.issue]
+      .join(' ').toLowerCase();
+    return matchSt && hay.includes(q);
+  });
+
+  if (!filtered.length) {
+    container.innerHTML = '<div class="card"><p class="hint" style="text-align:center;margin:10px 0;">Заявок не найдено.</p></div>';
+    return;
+  }
+
+  container.innerHTML = filtered.map(o => {
+    const stClass = 'st-' + (o.status || 'Новая').replace(/\s+/g, '_');
+    return `
+      <div class="order-item">
+        <div class="order-top">
+          <span class="order-num">№ ${esc(o.orderNum || 'Без номера')}</span>
+          <span class="st-badge ${stClass}">${esc(o.status)}</span>
+        </div>
+        <div class="order-meta">
+          <b>${esc(o.deviceType)} ${esc(o.brand)} ${esc(o.model)}</b><br>
+          ${o.serial ? `S/N: <code>${esc(o.serial)}</code>` : ''} ${o.saleDate ? `• Продажа: ${esc(o.saleDate)}` : ''}<br>
+          👤 ${esc(o.clientName || '—')} • 📞 ${esc(o.phone || '—')}<br>
+          ${o.address ? `📍 ${esc(o.address)}<br>` : ''}
+          ${o.issue ? `⚠️ <i>${esc(o.issue)}</i>` : ''}
+        </div>
+        <div class="order-actions">
+          <select style="padding:6px;border-radius:7px;border:1px solid #cbd5e1;font-size:12px;" onchange="changeStatus('${o.id}', this.value)">
+            ${['Новая','В работе','Ждёт запчасть','Готова','Выдана'].map(s =>
+              `<option value="${s}" ${o.status === s ? 'selected' : ''}>${s}</option>`
+            ).join('')}
+          </select>
+          ${o.phone ? `<button class="btn btn-call" style="padding:6px 10px;font-size:12px;" onclick="openContactByPhone('${esc(o.phone)}', '${esc(o.clientName)}', '${esc(o.orderNum)}')">📞 Связь</button>` : ''}
+          <button class="btn btn-outline" style="padding:6px 10px;font-size:12px;" onclick="editOrder('${o.id}')">✏️ Открыть</button>
+          <button class="btn btn-danger" onclick="deleteOrder('${o.id}')">🗑</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function normalizePhone(raw) {
+  let digits = (raw || '').replace(/\D/g, '');
+  if (digits.length === 11 && digits.startsWith('8')) digits = '7' + digits.slice(1);
+  if (digits.length === 10) digits = '7' + digits;
+  return digits;
+}
+
+function openContactModal() {
+  const phone = document.getElementById('f_phone').value.trim();
+  const name = document.getElementById('f_clientName').value.trim();
+  const num = document.getElementById('f_orderNum').value.trim();
+  if (!phone) {
+    alert('Сначала введите или отсканируйте номер телефона клиента.');
+    document.getElementById('f_phone').focus();
+    return;
+  }
+  openContactByPhone(phone, name, num);
+}
+
+function openContactByPhone(phone, name, orderNum) {
+  const digits = normalizePhone(phone);
+  const telHref = digits ? '+' + digits : phone;
+  const msg = encodeURIComponent(`Здравствуйте${name ? ', ' + name : ''}! Мастер сервисного центра по заявке ${orderNum ? '№' + orderNum : ''}.`);
+
+  document.getElementById('contactInfoText').textContent = `${name || 'Клиент'} • ${phone}`;
+  document.getElementById('linkCall').href = `tel:${telHref}`;
+  document.getElementById('linkSms').href = `sms:${telHref}?body=${msg}`;
+  document.getElementById('linkWa').href = `https://wa.me/${digits}?text=${msg}`;
+  document.getElementById('linkTg').href = `https://t.me/+${digits}`;
+
+  document.getElementById('contactModal').classList.add('open');
+}
+
+function closeContactModal() {
+  document.getElementById('contactModal').classList.remove('open');
+}
+
+function updateOrdersCount() {
+  document.getElementById('ordersCount').textContent = orders.length;
+}
+
+function exportJSON() {
+  const blob = new Blob([JSON.stringify(orders, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'asc_orders_' + new Date().toISOString().slice(0, 10) + '.json';
+  a.click();
+}
+
+function importJSON(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const r = new FileReader();
+  r.onload = e => {
+    try {
+      const data = JSON.parse(e.target.result);
+      if (Array.isArray(data)) {
+        orders = data;
+        localStorage.setItem(STORAGE_ORDERS, JSON.stringify(orders));
+        updateOrdersCount();
+        renderOrders();
+        alert('База заявок успешно восстановлена.');
+      }
+    } catch (err) {
+      alert('Ошибка чтения файла JSON.');
+    }
+  };
+  r.readAsText(file);
+}
+
+function esc(str) {
+  return String(str || '').replace(/[&<>"']/g, m => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[m]));
+}
+
+// Регистрация встроенного Service Worker для работы как PWA
+if ('serviceWorker' in navigator) {
+  const swCode = `
+    self.addEventListener('install', e => self.skipWaiting());
+    self.addEventListener('activate', e => e.waitUntil(clients.claim()));
+    self.addEventListener('fetch', e => {});
+  `;
+  const swBlob = new Blob([swCode], { type: 'application/javascript' });
+  navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
+}
+
+loadSettings();
+updateOrdersCount();
+</script>
+</body>
+</html>
